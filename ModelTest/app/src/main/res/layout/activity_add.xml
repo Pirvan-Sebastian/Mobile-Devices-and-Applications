@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".AddActivity">
+
+    <LinearLayout
+        android:layout_width="408dp"
+        android:layout_height="608dp"
+        android:layout_marginStart="2dp"
+        android:layout_marginTop="122dp"
+        android:orientation="vertical"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <EditText
+            android:id="@+id/etNume"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ems="10"
+            android:hint="Nume"
+            android:inputType="text" />
+
+        <EditText
+            android:id="@+id/etPret"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ems="10"
+            android:hint="Pret"
+            android:inputType="number" />
+
+        <EditText
+            android:id="@+id/etLungime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ems="10"
+            android:hint="Lungime"
+            android:inputType="number" />
+
+        <EditText
+            android:id="@+id/etLatime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ems="10"
+            android:hint="Latime"
+            android:inputType="number" />
+
+        <RadioGroup
+            android:id="@+id/radioGroup"
+            android:layout_width="match_parent"
+            android:layout_height="116dp">
+
+            <RadioButton
+                android:id="@+id/rbDa"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="DA" />
+
+            <RadioButton
+                android:id="@+id/rbNu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="nu" />
+        </RadioGroup>
+
+        <Button
+            android:id="@+id/btnAdauga"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Adauga" />
+
+        <CheckBox
+            android:id="@+id/checkBox1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="CheckBox" />
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
