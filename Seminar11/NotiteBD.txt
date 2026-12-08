@@ -32,5 +32,7 @@ La update fac:
 StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
 database.getStudentDao().update(listaStud.get(poz));
 
---Task acasa:
+--Ex acasa:
 Sa se afiseze intr un alert Dialog la click pe optiune din meniu se va deschide un alert dialog care afiseaza numarul de inregistrati din Tabela Studenti
+
+//De ce nu fac instanta de DB global in Main-- de cautat?
