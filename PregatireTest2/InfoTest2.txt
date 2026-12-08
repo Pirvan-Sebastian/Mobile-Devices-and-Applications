@@ -1,0 +1,17 @@
+Extragere CSV sau JSON - similar cu cele de la seminar
+
+Dupa extragere si crarea unei coletii de obiecte pe baza datelor din fisierul din care iau, fac Clasa
+Implementez acces la retea a.i. sa extrag din GetInputStream
+Parsam facem obiecte, bagam in lista si salvam in SQLite -BD :(
+ 1. Extragere si bagare in lista de obiecte
+2. Bagam in BD
+
+Cerinte Particulare:
+
+-Sa seafiseze in textview cate inregistrari avem in BD (nu size la colectie de obiecte)
+	Comanda SQL selet count * from tabela si numarul returnat e ce trebuie!
+-Sa se afiseze in ListView toti studentii de la CSIE
+	select * from student where facultate="csie"
+	
+
+

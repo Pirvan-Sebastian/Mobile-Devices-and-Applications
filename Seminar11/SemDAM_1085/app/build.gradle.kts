@@ -36,9 +36,10 @@ dependencies {
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
     implementation(libs.material)
-    implementation(libs.room.runtime)
-    annotationProcessor(libs.room.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+    //astea am adaugat pt BD
+    implementation("androidx.room:room-runtime:2.4.0-alpha03")
+    annotationProcessor("androidx.room:room-compiler:2.4.0-alpha03")
 }

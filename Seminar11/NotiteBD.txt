@@ -1,0 +1,36 @@
+Pentru BD cu biblioteca ROOM (care e tare rau):
+
+Copiez linii de pe ecran, apoi merg in Gradle Scripts-> build.gradle al 2 lea (Module:App) -> Paste in dependencies si apoi apare sus sync now si apas pe el
+
+@Entity(tableName = "studenti") la Clasa Student ( dasupra decalrarii ei sub import)
+
+Clasa trebuie sa aiba un camp id care e @PrimaryKey(autogenerate=true)
+
+Trebuie sa aiba doar un singur Constructor, deci pe cel pe care nu vreau sa il fol ii pun @Ignore( ca imi trebuie in alte locuri in cod)
+
+Definesc o interfata StudentDAO: new Class  cu public interface(in loc de class) si adnotata cu @Dao
+
+   @Query("select * from studenti") --> cand apelez getAll() o sa imi ruleze comanda SQL din Query
+    List<Student> getAll();
+
+
+ @Query("select * from studenti where nume=:name") --> :name ca in PL/SQL
+    List<Student> getAllByName(String name);
+
+In sqlLite nu am date deci trebuie sa fac o calsa de conversie
+
+Fac o Clasa nou numita ObiectDB care se scrie mereu la fel indiferent de ce fac in proiect!
+
+Ca sa vad ca merge BD ul View->ToolWindows-> Device Explorer-> IN fisiere : Data-> Data-> scroll jos NumePoriect-> si studenti.DB
+Apoi ToolWindows-> App Insepction -> si aici am baza de date si dublu click sa o vaz
+
+unde fac update insert delete si toate cele in coduln normal adaug si 
+StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
+                database.getStudentDao().insert(student); // .insert() se inlocuieste cu ce am eu nevoie cand am nevoie
+
+La update fac:
+StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
+database.getStudentDao().update(listaStud.get(poz));
+
+--Task acasa:
+Sa se afiseze intr un alert Dialog la click pe optiune din meniu se va deschide un alert dialog care afiseaza numarul de inregistrati din Tabela Studenti

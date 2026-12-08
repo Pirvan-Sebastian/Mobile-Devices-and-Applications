@@ -101,12 +101,6 @@ public class AddActivity extends AppCompatActivity {
                                     areBursa = true;
 
                                 Student student = new Student(numeStudent, dataNasterii, medie, facultate, areBursa);
-                                if (intent.hasExtra(MainActivity.EDIT_STUDENT)) {
-                                    Student existent = (Student) intent.getSerializableExtra(MainActivity.EDIT_STUDENT);
-                                    if (existent != null) {
-                                        student.setId(existent.getId());
-                                    }
-                                }
                                 /*Toast.makeText(getApplicationContext(), student.toString(),
                                         Toast.LENGTH_LONG).show();*/
                                 intent.putExtra(ADD_STUDENT, student);

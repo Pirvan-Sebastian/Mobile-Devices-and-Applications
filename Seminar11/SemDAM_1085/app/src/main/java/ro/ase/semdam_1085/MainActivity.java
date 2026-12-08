@@ -5,15 +5,15 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
@@ -22,8 +22,6 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -48,9 +46,6 @@ public class MainActivity extends AppCompatActivity {
 
     public int poz;
 
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -69,6 +64,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 Intent intent = new Intent(getApplicationContext(), AddActivity.class);
+                //startActivity(intent);
                 startActivityForResult(intent, REQUEST_CODE_ADD);
             }
         });
@@ -78,6 +74,9 @@ public class MainActivity extends AppCompatActivity {
             public boolean onItemLongClick(AdapterView<?> adapterView, View view, int position, long id) {
 
                 Student student = listaStud.get(position);
+
+                //ArrayAdapter adapter = (ArrayAdapter) listView.getAdapter();
+                CustomAdapter adapter = (CustomAdapter) listView.getAdapter();
 
                 AlertDialog dialog = new AlertDialog.Builder(MainActivity.this)
                         .setTitle("Confirmare stergere")
@@ -91,12 +90,12 @@ public class MainActivity extends AppCompatActivity {
                         .setPositiveButton("DA", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialogInterface, int i) {
-                                executor.execute(() -> {
-                                    AppDatabase.getInstance(MainActivity.this).studentDao().delete(student);
-                                    List<Student> dinDb =
-                                            AppDatabase.getInstance(MainActivity.this).studentDao().getAll();
-                                    mainHandler.post(() -> afiseazaLista(dinDb));
-                                });
+                                listaStud.remove(student);
+                                //STERGE DB
+                                StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
+                                database.getStudentDao().delete(student);
+                                //STERGE DB
+                                adapter.notifyDataSetChanged();
                                 dialogInterface.cancel();
                             }
                         })
@@ -117,62 +116,101 @@ public class MainActivity extends AppCompatActivity {
                 startActivityForResult(intent, REQUEST_CODE_EDIT);
             }
         });
-
-        executor.execute(() -> {
-            List<Student> dinDb = AppDatabase.getInstance(this).studentDao().getAll();
-            mainHandler.post(() -> afiseazaLista(dinDb));
-        });
-    }
-
-    private void afiseazaLista(List<Student> studenti) {
-        listaStud.clear();
-        listaStud.addAll(studenti);
-        CustomAdapter adapter = new CustomAdapter(getApplicationContext(), R.layout.elem_listview,
-                listaStud, getLayoutInflater()) {
-            @NonNull
-            @Override
-            public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-                View view = super.getView(position, convertView, parent);
-
-                Student student1 = listaStud.get(position);
-
-                TextView tvMedie = view.findViewById(R.id.tvMedie);
-                if (student1.getMedie() >= 5)
-                    tvMedie.setTextColor(Color.GREEN);
-                else
-                    tvMedie.setTextColor(Color.RED);
-
-                return view;
-            }
-        };
-        listView.setAdapter(adapter);
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_CODE_ADD && resultCode == RESULT_OK && data != null) {
+        if(requestCode==REQUEST_CODE_ADD && resultCode==RESULT_OK&& data!=null)
+        {
             Student student = (Student) data.getSerializableExtra(AddActivity.ADD_STUDENT);
-            if (student != null) {
-                executor.execute(() -> {
-                    StudentDao dao = AppDatabase.getInstance(this).studentDao();
-                    long id = dao.insert(student);
-                    student.setId(id);
-                    List<Student> dinDb = dao.getAll();
-                    mainHandler.post(() -> afiseazaLista(dinDb));
-                });
-            }
-        } else if (requestCode == REQUEST_CODE_EDIT && resultCode == RESULT_OK && data != null) {
-            Student student = (Student) data.getSerializableExtra(AddActivity.ADD_STUDENT);
-            if (student != null) {
-                executor.execute(() -> {
-                    StudentDao dao = AppDatabase.getInstance(this).studentDao();
-                    dao.update(student);
-                    List<Student> dinDb = dao.getAll();
-                    mainHandler.post(() -> afiseazaLista(dinDb));
-                });
+            if(student!=null)
+            {
+                listaStud.add(student);
+                //----------DB AICI------------------------------------------------------
+                StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
+                database.getStudentDao().insert(student); // getStudentDao() acceseaaza interfata si .insert e functia din interfata
+
+                //-----------PANA AICI-----------------------------------------------------
+
+                /*Toast.makeText(getApplicationContext(), student.toString(),
+                        Toast.LENGTH_LONG).show();*/
+               /* ArrayAdapter<Student> adapter = new ArrayAdapter<>(getApplicationContext(),
+                        android.R.layout.simple_list_item_1, listaStud);*/
+                CustomAdapter adapter = new CustomAdapter(getApplicationContext(), R.layout.elem_listview,
+                        listaStud, getLayoutInflater()){
+                    @NonNull
+                    @Override
+                    public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+                        View view = super.getView(position, convertView, parent);
+
+                        Student student1 = listaStud.get(position);
+
+                        TextView tvMedie = view.findViewById(R.id.tvMedie);
+                        if(student1.getMedie()>=5)
+                            tvMedie.setTextColor(Color.GREEN);
+                        else
+                            tvMedie.setTextColor(Color.RED);
+
+                        return view;
+                    }
+                };
+                listView.setAdapter(adapter);
             }
         }
+        else
+        if(requestCode==REQUEST_CODE_EDIT && resultCode==RESULT_OK&& data!=null)
+        {
+            Student student = (Student) data.getSerializableExtra(AddActivity.ADD_STUDENT);
+            if(student!=null)
+            {
+                listaStud.get(poz).setNume(student.getNume());
+                listaStud.get(poz).setDataNasterii(student.getDataNasterii());
+                listaStud.get(poz).setMedie(student.getMedie());
+                listaStud.get(poz).setFacultate(student.getFacultate());
+                listaStud.get(poz).setAreBursa(student.isAreBursa());
+
+                //UPDATE DB
+                StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
+                database.getStudentDao().update(listaStud.get(poz));
+                //UPDATE DB
+
+                //ArrayAdapter<Student> adapter = (ArrayAdapter<Student>) listView.getAdapter();
+                CustomAdapter adapter = (CustomAdapter) listView.getAdapter();
+                adapter.notifyDataSetChanged();
+            }
+        }
+    }
+//se apeleaza dupa ce se creaza tot dar inainte de afisare( dupa onCreate inainte de OnResume)
+    @Override
+    protected void onStart() {
+        super.onStart();
+        StudentiDB database=StudentiDB.getInstanta(getApplicationContext());
+        if(listaStud.size()==0)
+        {
+         listaStud = database.getStudentDao().getAll();
+
+            CustomAdapter adapter = new CustomAdapter(getApplicationContext(), R.layout.elem_listview,
+                    listaStud, getLayoutInflater()){
+                @NonNull
+                @Override
+                public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+                    View view = super.getView(position, convertView, parent);
+
+                    Student student1 = listaStud.get(position);
+
+                    TextView tvMedie = view.findViewById(R.id.tvMedie);
+                    if(student1.getMedie()>=5)
+                        tvMedie.setTextColor(Color.GREEN);
+                    else
+                        tvMedie.setTextColor(Color.RED);
+
+                    return view;
+                }
+            };
+            listView.setAdapter(adapter);
+        }
+
     }
 
     @Override
@@ -186,17 +224,44 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
 
-        if (item.getItemId() == R.id.optiune1) {
+        if(item.getItemId()==R.id.optiune1)
+        {
             Intent intent = new Intent(this, BNRActivity.class);
             startActivity(intent);
 
             return true;
-        } else if (item.getItemId() == R.id.optiune2) {
-            ExtractXML extractXML = new ExtractXML() {
+        }
+        else if(item.getItemId()==R.id.optiune2)
+        {
+            ExtractXML extractXML = new ExtractXML()
+            {
                 @Override
                 protected void onPostExecute(InputStream inputStream) {
                     listaStud.addAll(studentList);
-                    afiseazaLista(new ArrayList<>(listaStud));
+                    //-------INSERARE DB din XML
+                    StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
+                    database.getStudentDao().insert(studentList); // getStudentDao() acceseaaza interfata si .insert e functia din interfata
+                    //------INSERARE DB din XML
+
+                    CustomAdapter adapter = new CustomAdapter(getApplicationContext(), R.layout.elem_listview,
+                            listaStud, getLayoutInflater()){
+                        @NonNull
+                        @Override
+                        public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+                            View view = super.getView(position, convertView, parent);
+
+                            Student student1 = listaStud.get(position);
+
+                            TextView tvMedie = view.findViewById(R.id.tvMedie);
+                            if(student1.getMedie()>=5)
+                                tvMedie.setTextColor(Color.GREEN);
+                            else
+                                tvMedie.setTextColor(Color.RED);
+
+                            return view;
+                        }
+                    };
+                    listView.setAdapter(adapter);
                 }
             };
             try {
@@ -205,8 +270,11 @@ public class MainActivity extends AppCompatActivity {
                 throw new RuntimeException(e);
             }
             return true;
-        } else if (item.getItemId() == R.id.optiune3) {
-            ExtractJSON extractJSON = new ExtractJSON() {
+        }
+        else if(item.getItemId()==R.id.optiune3)
+        {
+            ExtractJSON extractJSON = new ExtractJSON()
+            {
                 ProgressDialog progressDialog;
 
                 @Override
@@ -221,7 +289,32 @@ public class MainActivity extends AppCompatActivity {
                     progressDialog.cancel();
 
                     listaStud.addAll(this.studentListJSON);
-                    afiseazaLista(new ArrayList<>(listaStud));
+
+//----------------------INSERARE DB din JSON----------------------------------------------------------
+                    StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
+                    database.getStudentDao().insert(this.studentListJSON); // getStudentDao() acceseaaza interfata si .insert e functia din interfata
+
+//-----------------------INSERARE DB din JSON-END-------------------------------------------------------
+
+                    CustomAdapter adapter = new CustomAdapter(getApplicationContext(), R.layout.elem_listview,
+                            listaStud, getLayoutInflater()){
+                        @NonNull
+                        @Override
+                        public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+                            View view = super.getView(position, convertView, parent);
+
+                            Student student1 = listaStud.get(position);
+
+                            TextView tvMedie = view.findViewById(R.id.tvMedie);
+                            if(student1.getMedie()>=5)
+                                tvMedie.setTextColor(Color.GREEN);
+                            else
+                                tvMedie.setTextColor(Color.RED);
+
+                            return view;
+                        }
+                    };
+                    listView.setAdapter(adapter);
                 }
             };
             try {
@@ -230,7 +323,9 @@ public class MainActivity extends AppCompatActivity {
                 throw new RuntimeException(e);
             }
             return true;
-        } else if (item.getItemId() == R.id.optiune4) {
+        }
+        else if(item.getItemId()==R.id.optiune4)
+        {
             //TO DO
             return true;
         }

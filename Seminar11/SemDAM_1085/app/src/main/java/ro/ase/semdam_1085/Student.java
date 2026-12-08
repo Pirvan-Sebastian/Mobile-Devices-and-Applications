@@ -6,12 +6,11 @@ import androidx.room.PrimaryKey;
 
 import java.io.Serializable;
 import java.util.Date;
-
-@Entity(tableName = "studenti")
+@Entity(tableName = "studenti") //entitate BD
 public class Student implements Serializable {
 
-    @PrimaryKey(autoGenerate = true)
-    private long id;
+    @PrimaryKey(autoGenerate = true) //il fac primary key si e autogenerat
+    private int id;
 
     private String nume;
     private Date dataNasterii;
@@ -20,29 +19,14 @@ public class Student implements Serializable {
     private boolean areBursa; //DA = true, NU = false
 
     @Ignore
-    public Student() {
-    }
+    public Student(){}
 
-    @Ignore
     public Student(String nume, Date dataNasterii, float medie, String facultate, boolean areBursa) {
-        this(0, nume, dataNasterii, medie, facultate, areBursa);
-    }
-
-    public Student(long id, String nume, Date dataNasterii, float medie, String facultate, boolean areBursa) {
-        this.id = id;
         this.nume = nume;
         this.dataNasterii = dataNasterii;
         this.medie = medie;
         this.facultate = facultate;
         this.areBursa = areBursa;
-    }
-
-    public long getId() {
-        return id;
-    }
-
-    public void setId(long id) {
-        this.id = id;
     }
 
     public String getNume() {
@@ -85,11 +69,18 @@ public class Student implements Serializable {
         this.areBursa = areBursa;
     }
 
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
     @Override
     public String toString() {
         return "Student{" +
-                "id=" + id +
-                ", nume='" + nume + '\'' +
+                "nume='" + nume + '\'' +
                 ", dataNasterii=" + dataNasterii +
                 ", medie=" + medie +
                 ", facultate='" + facultate + '\'' +
