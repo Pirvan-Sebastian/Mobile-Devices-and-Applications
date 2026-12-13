@@ -1,11 +1,11 @@
- # Ghid Complet Pas cu Pas — Rezolvarea Subiectului de Test (Android Studio / DAM)
+# Ghid Complet Pas cu Pas — Rezolvarea Subiectului de Test (Android Studio / DAM)
 
 Acest tutorial este construit ca un **plan de execuție cap-coadă**, ca pentru cineva care vrea să știe exact **în ce fișier intră**, **ce trage cu drag & drop**, **ce cod scrie** și **de ce**.
 
 > [!TIP]
 > **Strategia de test (ordinea optimă de rezolvare):**
 > 1. **Faza 0:** Creezi proiectul + adaugi permisiunea de Internet și librăria Room (ca să se descarce Gradle din prima).
-> 2. **Faza 1:** Creezi **Modelul & Baza de date Room** (`Student` / `Client`, `DateConverter`, `DAO`, `Database`).
+> 2. **Faza 1:** Creezi **Modelul & Baza de date Room** (`Student` / `Client`, `DAO`, `Database`).
 > 3. **Faza 2:** Construiești **Interfața (UI)** — cu Drag & Drop + XML (`Meniu` sau `4 Butoane` + `TextView` + a doua activitate `Despre`).
 > 4. **Faza 3:** Scrii clasa de **Rețea & Parsare** (**JSON** sau **CSV**).
 > 5. **Faza 4:** Legi totul în **`MainActivity`** și **`DespreActivity`** (Încarcă fișier -> Salvează date -> Încarcă date -> Despre/Statistică).
@@ -109,14 +109,14 @@ Fără această permisiune, aplicația **crapă instant** când încearcă să c
 Unde creăm clasele Java?
 În panoul din stânga: **app** -> **java** -> **`ro.ase.<numele_proiectului>`** (pachetul care conține `MainActivity`) -> **Click dreapta pe pachet -> New -> Java Class**.
 
-Vom crea pe rând 4 fișiere (3 dacă nu ai câmp de tip `Date`):
+Vom crea pe rând **3 fișiere** (nu ai nevoie de `DateConverter`, deoarece la test se folosesc doar tipuri simple: `String`, `int`, `float`/`double`, `boolean`):
 
 ### Pasul 1.1 — Clasa Entitate (ex. `Student.java` sau `Client.java`)
 > [!TIP]
 > **Cum știi ce câmpuri să pui în clasă?**
 > Deschizi linkul din subiect în browser (ex. `https://cristianciurea.ase.ro/upload/customers.txt` sau JSON-ul) și te uiți la coloane/chei.
-> Exemplu de seminar (`Student`): `nume` (String), `dataNasterii` (Date), `medie` (float), `facultate` (String), `areBursa` (boolean).
-> Dacă la test primești `Client` (ex. `nume`, `varsta`, `email`, `sold`), aplici **exact aceleași reguli**, doar schimbi numele clasei și câmpurile!
+> Exemplu adaptat cu toate tipurile uzuale (`Student`): `nume` (`String`), `varsta` (`int`), `medie` (`float`), `facultate` (`String`), `areBursa` (`boolean`).
+> Dacă la test primești `Client` (ex. `nume`, `varsta`, `oras`, `sold`), aplici **exact aceleași reguli**, doar schimbi numele clasei și câmpurile!
 
 **Pași în Android Studio:**
 1. Click dreapta pe pachet -> **New -> Java Class** -> scrie `Student` -> Enter.
@@ -138,7 +138,6 @@ import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
 
 import java.io.Serializable;
-import java.util.Date;
 
 @Entity(tableName = "studenti") // Numele tabelei în baza de date
 public class Student implements Serializable {
@@ -147,7 +146,7 @@ public class Student implements Serializable {
     private int id;
 
     private String nume;
-    private Date dataNasterii;
+    private int varsta;
     private float medie;
     private String facultate;
     private boolean areBursa;
@@ -159,9 +158,9 @@ public class Student implements Serializable {
     }
 
     // Constructorul principal folosit de Room și de noi la parsare (FĂRĂ id!)
-    public Student(String nume, Date dataNasterii, float medie, String facultate, boolean areBursa) {
+    public Student(String nume, int varsta, float medie, String facultate, boolean areBursa) {
         this.nume = nume;
-        this.dataNasterii = dataNasterii;
+        this.varsta = varsta;
         this.medie = medie;
         this.facultate = facultate;
         this.areBursa = areBursa;
@@ -174,8 +173,8 @@ public class Student implements Serializable {
     public String getNume() { return nume; }
     public void setNume(String nume) { this.nume = nume; }
 
-    public Date getDataNasterii() { return dataNasterii; }
-    public void setDataNasterii(Date dataNasterii) { this.dataNasterii = dataNasterii; }
+    public int getVarsta() { return varsta; }
+    public void setVarsta(int varsta) { this.varsta = varsta; }
 
     public float getMedie() { return medie; }
     public void setMedie(float medie) { this.medie = medie; }
@@ -191,7 +190,7 @@ public class Student implements Serializable {
         return "Student{" +
                 "id=" + id +
                 ", nume='" + nume + '\'' +
-                ", dataNasterii=" + dataNasterii +
+                ", varsta=" + varsta +
                 ", medie=" + medie +
                 ", facultate='" + facultate + '\'' +
                 ", areBursa=" + areBursa +
@@ -202,37 +201,7 @@ public class Student implements Serializable {
 
 ---
 
-### Pasul 1.2 — Clasa `DateConverter.java` (DOAR dacă entitatea ta are câmp `Date`!)
-SQLite/Room nu știe să salveze direct obiecte `java.util.Date` — le transformă în `Long` (milisecunde) și înapoi.
-> *(Dacă la test entitatea are doar `String`, `int`, `float`/`double`, `boolean`, poți sări peste acest fișier și peste linia `@TypeConverters` din DB!)*
-
-1. Click dreapta pe pachet -> **New -> Java Class** -> `DateConverter`.
-
-```java
-package ro.ase.semdam_1085; // <-- Pachetul tău
-
-import androidx.room.TypeConverter;
-import java.util.Date;
-
-public class DateConverter {
-    @TypeConverter
-    public Date fromTimeStamp(Long value) {
-        return value == null ? null : new Date(value);
-    }
-
-    @TypeConverter
-    public Long dateToTimeStamp(Date date) {
-        if (date == null)
-            return null;
-        else
-            return date.getTime();
-    }
-}
-```
-
----
-
-### Pasul 1.3 — Interfața DAO (`StudentDAO.java`)
+### Pasul 1.2 — Interfața DAO (`StudentDAO.java`)
 Aici scrii toate operațiile SQL pe tabelă: inserare, selectare totală, **sortare (Model 1)**, **filtrare (Model 2)**, **numărare pentru statistică (Model 1)**.
 
 1. Click dreapta pe pachet -> **New -> Java Class** -> selectează **Interface** (din lista de sub nume!) -> scrie `StudentDAO` -> Enter.
@@ -306,7 +275,7 @@ public interface StudentDAO {
 
 ---
 
-### Pasul 1.4 — Clasa Bazei de Date (`StudentiDB.java`)
+### Pasul 1.3 — Clasa Bazei de Date (`StudentiDB.java`)
 Această clasă arată **mereu la fel** indiferent de proiect (schimbi doar numele clasei Entitate, numele fișierului `.db` și numele metodei DAO).
 
 1. Click dreapta pe pachet -> **New -> Java Class** -> scrie `StudentiDB` -> Enter.
@@ -319,12 +288,10 @@ import android.content.Context;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
-import androidx.room.TypeConverters;
 
 // entities = {ClasaTa.class}
 // version = 1 (dacă modifici câmpurile entității mai târziu, mărești version la 2)
 @Database(entities = {Student.class}, version = 1, exportSchema = false)
-@TypeConverters({DateConverter.class}) // Șterge linia asta dacă NU folosești Date!
 public abstract class StudentiDB extends RoomDatabase {
 
     public static final String DB_NAME = "studenti.db";
@@ -344,9 +311,7 @@ public abstract class StudentiDB extends RoomDatabase {
 }
 ```
 
-> [!NOTE]
-> **Răspuns la întrebarea din notițele tale (`//De ce nu fac instanta de DB global in Main-- de cautat?`):**
-> Pentru că `getInstanta(getApplicationContext())` este un **Singleton** (`if (instanta == null)`), el creează conexiunea o singură dată și o poți accesa din **orice activitate** (`MainActivity`, `DespreActivity` etc.) fără să o pasezi prin `Intent` și fără să riști memory leak-uri pe `Activity` (folosești `getApplicationContext()`).
+
 
 ---
 
@@ -360,7 +325,6 @@ public abstract class StudentiDB extends RoomDatabase {
 ### Pasul 2.2 — Setează titlurile celor două activități
 Cerința din ambele subiecte: *„Creați două activități cu titlurile: `Proba practică II ([Nume și prenume student])` și `Despre`.”*
 
-Ai **două metode** (poți folosi metoda 1 în `AndroidManifest.xml`, sau metoda 2 direct în Java cu `setTitle(...)` — cel mai sigur e să le pui în `Manifest`, iar dacă vrei să fii 100% sigur, pui și `setTitle(...)` în `onCreate()`):
 
 **În `app/manifests/AndroidManifest.xml`:**
 ```xml
@@ -371,7 +335,7 @@ Ai **două metode** (poți folosi metoda 1 în `AndroidManifest.xml`, sau metoda
 
         <activity
             android:name=".MainActivity"
-            android:label="Proba practică II (Popescu Ion)"
+            android:label="Proba practică II (Popescu Ion)" //PUN ASTA
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -379,36 +343,36 @@ Ai **două metode** (poți folosi metoda 1 în `AndroidManifest.xml`, sau metoda
             </intent-filter>
         </activity>
 ```
-*(Și în Java, prima linie după `setContentView(...)` în `MainActivity.onCreate`: `setTitle("Proba practică II (Popescu Ion)");`, iar în `DespreActivity.onCreate`: `setTitle("Despre");` — așa nu ai cum să greșești!)*
 
 ---
 
-### Pasul 2.3 — Interfața pentru `MainActivity` (`activity_main.xml`): MENIU vs. 4 BUTOANE
+### Pasul 2.3 — Interfața pentru `MainActivity` + Legarea imediată (MENIU vs. 4 BUTOANE)
 
-În funcție de ce îți pică la subiect (Cerința 3), ai una dintre cele două variante de mai jos:
+
+**Alege O SINGURĂ variantă în funcție de Cerința 3 din subiectul tău:**
 
 | Criteriu | VARIANTA A: Meniu principal (Model 1) | VARIANTA B: 4 Butoane pe ecran (Model 2) |
 | :--- | :--- | :--- |
 | **Unde sunt acțiunile?** | În bara de sus (`⋮` / Options Menu) definite în `res/menu/meniu_principal.xml` | 4 obiecte `Button` așezate sus în `activity_main.xml` |
-| **Cum arată `activity_main.xml`?** | Doar un `ScrollView` + `TextView` care ocupă **tot ecranul** | Sus 4 `Button` (2 rânduri x 2 coloane sau 1 coloană), iar dedesubt `ScrollView` + `TextView` pe **tot spațiul rămas** |
-| **Unde scrii codul la click?** | În metoda `onOptionsItemSelected(@NonNull MenuItem item)` din `MainActivity.java` | În `btn.setOnClickListener(...)` din `onCreate()` în `MainActivity.java` |
+| **Cum arată `activity_main.xml`?** | Doar `ScrollView` + `TextView` (sau `ListView`) pe **tot ecranul** | Sus 4 `Button` (2 rânduri x 2 coloane), jos `ScrollView` + `TextView` (sau `ListView`) |
+| **Unde scrii codul la click?** | În `onOptionsItemSelected(...)` (4 `if`-uri) din `MainActivity.java` | În 4 `setOnClickListener(...)` din `onCreate()` în `MainActivity.java` |
 
 ---
 
-#### VARIANTA A: Cum faci MENIUL PRINCIPAL + `TextView` pe tot ecranul
+#### VARIANTA A: MENIU PRINCIPAL (pas cu pas + legat imediat în `MainActivity`)
 
-##### A1. Crearea fișierului de meniu (`res/menu/meniu_principal.xml`)
-1. Click dreapta pe folderul **`res`** -> **New -> Android Resource Directory**.
-2. La **Resource type** alege **`menu`** -> OK. (Se creează folderul `res/menu`).
-3. Click dreapta pe folderul **`menu`** -> **New -> Menu Resource File** -> scrie `meniu_principal` -> OK.
-4. Jos în editorul fișierului poți alege tab-ul **Design** (Drag & Drop) sau **Code**:
+##### Pas A1 — Creezi folderul `menu` și fișierul `meniu_principal.xml` cu cele 4 opțiuni
+1. În panoul din stânga (**Android**), click dreapta pe folderul **`res`** -> **New -> Android Resource Directory**.
+2. La **Resource type** alege **`menu`** -> **OK**. (Acum ai folderul `res/menu`).
+3. Click dreapta pe folderul **`menu`** -> **New -> Menu Resource File** -> la File name scrie **`meniu_principal`** -> **OK**.
+4. Acum adaugi cele 4 opțiuni în `meniu_principal.xml`:
    - **Cu Drag & Drop (tab Design):**
-     - Din **Palette**, trage **`Menu Item`** de **4 ori** în Component Tree (sau pe telefon).
-     - Selectează fiecare `item` pe rând și în panoul din dreapta (**Attributes**) completează:
+     - Din **Palette**, trage **`Menu Item`** de **4 ori** în **Component Tree**.
+     - Dă click pe fiecare `item` pe rând și în panoul din dreapta (**Attributes**) completează:
        1. `id`: `opt_incarca_fisier` | `title`: `Încarcă fișier`
        2. `id`: `opt_salveaza_date` | `title`: `Salvează date`
        3. `id`: `opt_incarca_date` | `title`: `Încarcă date`
-       4. `id`: `opt_despre` | `title`: `Despre` *(sau `Statistică` dacă așa scrie în subiect!)*
+       4. `id`: `opt_despre` | `title`: `Despre` *(sau `Statistică` dacă așa cere subiectul!)*
    - **Sau direct în tab-ul Code (`res/menu/meniu_principal.xml`):**
 
 ```xml
@@ -429,15 +393,85 @@ Ai **două metode** (poți folosi metoda 1 în `AndroidManifest.xml`, sau metoda
 </menu>
 ```
 
-##### A2. Layout-ul `activity_main.xml` (Varianta A — doar `TextView` pe tot ecranul)
+##### Pas A2 — Faci meniul SĂ APARĂ pe ecran (`MainActivity.java`)
+1. Deschide **`MainActivity.java`**.
+2. Mergi **după** acolada de închidere `}` a metodei `onCreate(...)`, dar **înainte** de ultima acoladă `}` a clasei `MainActivity`.
+3. Adaugă metoda `onCreateOptionsMenu` exact ca mai jos *(truc: dacă începi să scrii `onCreateOptionsMenu` și apeși `Enter`, Android Studio o generează automat)*:
+
+```java
+public class MainActivity extends AppCompatActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+		setContentView(R.layout.activity_main);
+		
+		
+    } // <-- AICI se termină onCreate
+
+    // === ADAUGĂ AICI (sub onCreate, în interiorul clasei) ===
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.meniu_principal, menu);
+        return true;
+    }
+
+} // <-- Ultima acoladă a clasei MainActivity
+```
+*(Dacă `Menu` e roșu, apasă `Alt + Enter` pe el -> Import class `android.view.Menu`.)*
+> **Verificare rapidă:** Dacă apeși acum **Run ▶**, trebuie să vezi sus în dreapta iconița de meniu (`⋮`) cu cele 4 opțiuni! (Dacă nu apare, verifică Pasul 0.4 să nu ai `NoActionBar` în `themes.xml`.)
+
+##### !DACA NU APARE @Override singur apas ctrl+o si caut functia pe acolo!
+
+##### Pas A3 — Pui scheletul gol pentru apăsarea pe cele 4 opțiuni (`MainActivity.java`)
+Tot în `MainActivity.java`, chiar **sub** `onCreateOptionsMenu(...)` (înainte de ultima acoladă `}` a clasei), adaugă metoda `onOptionsItemSelected` cu cele 4 `if`-uri goale (le umplem pe rând la Faza 4!):
+
+```java
+    // ... metoda onCreateOptionsMenu de mai sus ...
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.meniu_principal, menu);
+        return true;
+    }
+
+    // === ADAUGĂ AICI (imediat sub onCreateOptionsMenu) ===
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
+
+        if (id == R.id.opt_incarca_fisier) 
+        {
+            Toast.makeText(this, "Click Încarcă fișier", Toast.LENGTH_SHORT).show();
+            // TODO Faza 4 (Pasul 4.2): aici apelăm citirea JSON / CSV
+            return true;
+        } else if (id == R.id.opt_salveaza_date) {
+            Toast.makeText(this, "Click Salvează date", Toast.LENGTH_SHORT).show();
+            // TODO Faza 4 (Pasul 4.3): aici salvăm în Room
+            return true;
+        } else if (id == R.id.opt_incarca_date) {
+            Toast.makeText(this, "Click Încarcă date", Toast.LENGTH_SHORT).show();
+            // TODO Faza 4 (Pasul 4.4): aici citim din Room și afișăm
+            return true;
+        } else if (id == R.id.opt_despre) {
+            Toast.makeText(this, "Click Despre", Toast.LENGTH_SHORT).show();
+            // TODO Faza 4 (Pasul 4.5): aici deschidem DespreActivity
+            return true;
+        }
+
+        return super.onOptionsItemSelected(item);
+    }
+
+} // <-- Ultima acoladă a clasei MainActivity
+```
+
+##### Pas A4 — Pui `TextView`-ul (sau `ListView`) pe tot ecranul în `activity_main.xml` și îl legi în `MainActivity.java`
 1. Deschide `app/res/layout/activity_main.xml`.
-2. **Cu Drag & Drop (tab Design):**
-   - Dacă există un `TextView` implicit („Hello World”), selectează-l și **păstrează-l** (sau șterge-l și trage un `ScrollView` + în el un `TextView` dacă vrei să poți derula când sunt multe date!).
-   - Cel mai simplu cu Drag & Drop în `ConstraintLayout`:
-     1. Din **Palette -> Containers**, trage un **`ScrollView`** pe ecran.
-     2. Din **Attributes**, la `ScrollView`, apasă pe cele 4 `+` din widget-ul **Constraint Widget** (Sus=0, Jos=0, Stânga=0, Dreapta=0) ca să îl legi de toate cele 4 margini ale ecranului.
-     3. Setează `layout_width` = **`0dp` (match_constraint)** și `layout_height` = **`0dp` (match_constraint)** -> acum ocupă **100% din suprafața disponibilă**!
-     4. În interiorul lui `ScrollView` se creează automat un `LinearLayout`; trage în el un **`TextView`** (din **Palette -> Text**), pune-i `id` = **`tvRezultate`**, `layout_width` = `match_parent`, `layout_height` = `wrap_content`, `text` = `""` (gol).
+2. **Dacă subiectul cere `TextView`:**
+   - **Cu Drag & Drop (tab Design):**
+     1. Șterge `TextView`-ul „Hello World” implicit.
+     2. Din **Palette -> Containers**, trage un **`ScrollView`** pe ecran (ca să poți da scroll dacă sunt multe rezultate!).
+     3. În **Attributes**, la `ScrollView`, apasă pe cele 4 `+` din **Constraint Widget** (Sus=0, Jos=0, Stânga=0, Dreapta=0) și setează `layout_width` = **`0dp`** și `layout_height` = **`0dp`** -> ocupă **100% din ecran**.
+     4. În **Component Tree**, sub `ScrollView` există un `LinearLayout`; trage în el un **`TextView`** (din **Palette -> Text**), setează-i `id` = **`tvRezultate`**, `layout_width` = `match_parent`, `layout_height` = `wrap_content`, `text` = `""` (gol).
    - **Sau direct în tab-ul Code (`activity_main.xml`):**
 
 ```xml
@@ -476,21 +510,38 @@ Ai **două metode** (poți folosi metoda 1 în `AndroidManifest.xml`, sau metoda
 </androidx.constraintlayout.widget.ConstraintLayout>
 ```
 
+3. **Acum îl legi în `MainActivity.java`** (vezi exact cele două locuri marcate mai jos):
+
+```java
+public class MainActivity extends AppCompatActivity {
+
+    // === 1. ADAUGĂ AICI (deasupra lui onCreate) ===
+    TextView tvRezultate;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        setContentView(R.layout.activity_main);
+        // ... codul existent pentru insets ...
+        // === 2. ADAUGĂ AICI (în interiorul lui onCreate, sub setTitle) ===
+        tvRezultate = findViewById(R.id.tvRezultate);
+    }
+
+    // ... metodele de meniu (onCreateOptionsMenu, onOptionsItemSelected) ...
+}
+```
+
 ---
 
-#### VARIANTA B: Cum faci 4 BUTOANE + `TextView` pe restul spațiului
+#### VARIANTA B: 4 BUTOANE + `TextView` (pas cu pas + legat imediat în `MainActivity`)
 
+##### Pas B1 — Construiești interfața în `activity_main.xml` (4 Butoane sus + `TextView` pe restul ecranului)
 1. Deschide `app/res/layout/activity_main.xml`.
 2. **Cu Drag & Drop (tab Design):**
    - Șterge `TextView`-ul „Hello World” dacă există.
-   - Cel mai rapid ca să nu te chinui cu 16 constrângeri în `ConstraintLayout`:
-     1. Din **Palette -> Layouts**, trage un **`LinearLayout (vertical)`** pe ecran și leagă-l de toate 4 marginile (`0dp` x `0dp`) — **SAU** schimbă direct rădăcina în `LinearLayout` vertical.
-     2. Dacă vrei 2 butoane pe rând (arătă super curat):
-        - Trage un **`LinearLayout (horizontal)`** (`layout_width="match_parent"`, `layout_height="wrap_content"`). Trage în el 2 **`Button`** (`btnIncarcaFisier` și `btnSalveazaDate`), fiecare cu `layout_width="0dp"` și `layout_weight="1"`.
-        - Trage al doilea **`LinearLayout (horizontal)`** (`match_parent`, `wrap_content`). Trage în el alte 2 **`Button`** (`btnIncarcaDate` și `btnDespre`), tot cu `0dp` și `layout_weight="1"`.
-     3. Dedesubt trage un **`ScrollView`** (`layout_width="match_parent"`, `layout_height="0dp"`, `layout_weight="1"`) — **`layout_weight="1"` pe un LinearLayout vertical face exact ce cere subiectul: ocupă întreaga suprafață rămasă disponibilă!**
-     4. În `ScrollView`, pe `TextView`-ul din interior, setează `id` = **`tvRezultate`**.
-   - **Cod complet (`activity_main.xml` pentru Varianta B):**
+     1. În `ScrollView`, trage un **`TextView`** cu `id` = **`tvRezultate`**.
+   - **Sau direct în tab-ul Code (`activity_main.xml`):**
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -567,18 +618,64 @@ Ai **două metode** (poți folosi metoda 1 în `AndroidManifest.xml`, sau metoda
 </LinearLayout>
 ```
 
-> [!TIP]
-> Observă că în `MainActivity.java`, linia:
-> `ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), ...)`
-> caută id-ul `R.id.main`. Atât în Varianta A cât și în Varianta B am păstrat `android:id="@+id/main"` pe layout-ul rădăcină, deci nu vei primi `NullPointerException`!
+##### Pas B2 — Legi cele 4 butoane și `TextView`-ul imediat în `MainActivity.java` (cu click-uri goale)
+Deschide **`MainActivity.java`** și pune cele două blocuri exact în locurile marcate mai jos (unul **deasupra** lui `onCreate()`, celălalt **în interiorul** lui `onCreate()`, sub `setTitle(...)`):
+
+```java
+public class MainActivity extends AppCompatActivity {
+
+    // === 1. ADAUGĂ AICI (în clasă, deasupra lui onCreate) ===
+    TextView tvRezultate;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        // === 2. ADAUGĂ AICI (în interiorul lui onCreate, sub setTitle) ===
+        tvRezultate = findViewById(R.id.tvRezultate);
+
+		//DECLAR variabile pentru toate butoanele
+        Button btnIncarcaFisier = findViewById(R.id.btnIncarcaFisier);
+        Button btnSalveazaDate = findViewById(R.id.btnSalveazaDate);
+        Button btnIncarcaDate = findViewById(R.id.btnIncarcaDate);
+        Button btnDespre = findViewById(R.id.btnDespre);
+
+		//declar functii poentru butoane
+        btnIncarcaFisier.setOnClickListener(v -> {
+            Toast.makeText(this,"Click Încarcă fișier",Toast.LENGTH_SHORT).show();
+            // TODO Faza 4 (Pasul 4.2): aici apelăm citirea JSON / CSV
+        });
+
+        btnSalveazaDate.setOnClickListener(v -> {
+            Toast.makeText(this, "Click Salvează date", Toast.LENGTH_SHORT).show();
+            // TODO Faza 4 (Pasul 4.3): aici salvăm în Room
+        });
+
+        btnIncarcaDate.setOnClickListener(v -> {
+            Toast.makeText(this, "Click Încarcă date", Toast.LENGTH_SHORT).show();
+            // TODO Faza 4 (Pasul 4.4): aici citim din Room și afișăm
+        });
+
+        btnDespre.setOnClickListener(v -> {
+            Toast.makeText(this, "Click Despre", Toast.LENGTH_SHORT).show();
+            // TODO Faza 4 (Pasul 4.5): aici deschidem DespreActivity
+        });
+    } // <-- Aici se termină onCreate()
+
+} // <-- Ultima acoladă a clasei MainActivity
+```
+> **Verificare rapidă:** Apasă **Run ▶** acum! Trebuie să vezi titlul sus, cele 4 butoane pe 2 rânduri și la apăsarea fiecărui buton să apară Toast-ul de test!
 
 ---
-
 #### Ce faci dacă subiectul îți cere **`ListView`** în loc de **`TextView`**? (conform `InfoTest2.txt`)
 Este chiar mai simplu cu Drag & Drop (nu ai nevoie de `ScrollView`, pentru că `ListView` are scroll automat!):
-1. În **Design**, în loc de `ScrollView + TextView`, tragi din **Palette -> Legacy -> `ListView`** (atât în `ConstraintLayout` cu `0dp x 0dp`, cât și în `LinearLayout` cu `layout_height="0dp"` și `layout_weight="1"`).
+1. În **Design**, în loc de `ScrollView + TextView`, tragi din **Palette -> Legacy -> `ListView`**:
+   - La **Varianta A (Meniu)**: `0dp x 0dp` legat de toate 4 marginile.
+   - La **Varianta B (4 Butoane)**: sub cele 2 rânduri de butoane, cu `layout_width="match_parent"`, `layout_height="0dp"`, `layout_weight="1"`.
 2. Îi pui `id` = **`listView`**.
-3. În XML va arăta așa (exemplu pentru Varianta A - cu Meniu; pentru Varianta B o pui sub cele 2 rânduri de butoane):
+3. În `MainActivity.java`, în loc de `TextView tvRezultate;`, declari `ListView listView;` și în `onCreate()` scrii `listView = findViewById(R.id.listView);`.
+4. Exemplu XML (pentru Varianta A):
 
 ```xml
     <ListView
@@ -632,13 +729,13 @@ Este chiar mai simplu cu Drag & Drop (nu ai nevoie de `ScrollView`, pentru că `
 
 ## FAZA 3: Citirea de pe Internet — JSON vs. CSV/TXT (Față în Față!)
 
-Aceasta este partea cea mai importantă a testului. În Android **nu ai voie să faci cereri de rețea pe firul principal (UI Thread)**, altfel primești `NetworkOnMainThreadException`. De aceea extindem `AsyncTask<URL, Void, String>` (exact ca în [ExtractJSON.java](file:///c:/Users/sebip/Desktop/DAMTest2/ExtractJSON.java) de la seminar!).
+Aceasta este partea cea mai importantă a testului. În Android **nu ai voie să faci cereri de rețea pe firul principal (UI Thread)**, altfel primești `NetworkOnMainThreadException`. De aceea extindem `AsyncTask<URL, Void, String>`
 
 ### Tabel Comparativ: JSON vs. CSV / TXT
 
 | Aspect | Citire din **JSON** | Citire din **CSV / TXT** |
 | :--- | :--- | :--- |
-| **Cum arată fișierul sursă?** | `{ "studenti": [ { "Nume": "Ion", "Medie": "9.5" }, ... ] }` *(sau direct `[ { ... } ]`)* | Linii de text separate prin virgulă `,` (sau `;`):<br>`Ion Popescu,05/12/2002,9.5,CSIE,true` |
+| **Cum arată fișierul sursă?** | `{ "studenti": [ { "Nume": "Ion", "Varsta": 21, "Medie": 9.5 }, ... ] }` *(sau direct `[ { ... } ]`)* | Linii de text separate prin virgulă `,` (sau `;`):<br>`Ion Popescu,21,9.5,CSIE,true` |
 | **Cum citești conținutul de pe URL?** | **IDENTIC!** `HttpURLConnection` -> `InputStream` -> `BufferedReader` linie cu linie. | **IDENTIC!** `HttpURLConnection` -> `InputStream` -> `BufferedReader` linie cu linie. |
 | **Diferența majoră** | Construiești un `String` mare cu tot fișierul, apoi folosești `JSONObject` și `JSONArray` (din `org.json`). | Fiecare linie citită de `br.readLine()` este o înregistrare! O spargi în bucăți cu **`linie.split(",")`** (sau `";"`). |
 | **Prima linie (Header)?** | Nu există header — accesezi direct după numele cheii: `obj.getString("Nume")`. | **ATENȚIE:** Dacă prima linie din `.txt`/`.csv` e capul de tabel (ex. `Nume,Varsta,Oras`), trebuie să sari peste ea! |
@@ -667,64 +764,63 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 public class ExtractJSON extends AsyncTask<URL, Void, String> {
 
-    public List<Student> listaExtrasa = new ArrayList<>();
+	//partea asta pana la while e exact la fel ca la JSON
+    public List<Student> listaObiecte = new ArrayList<>();
 
     @Override
     protected String doInBackground(URL... urls) {
         HttpURLConnection connection = null;
-        StringBuilder rezultat = new StringBuilder();
+        
         try {
             connection = (HttpURLConnection) urls[0].openConnection();
             connection.setRequestMethod("GET");
             InputStream ist = connection.getInputStream();
-
-            BufferedReader br = new BufferedReader(new InputStreamReader(ist));
-            String linie;
-            while ((linie = br.readLine()) != null) {
-                rezultat.append(linie);
+			
+			
+			InputStreamReader isr = new InputStreamReader(ist);  
+			BufferedReader br = new BufferedReader(isr);  
+			
+			String linie = null;  
+			String rezultat="";
+	//pana aici e la fel-----------------------
+            while ((linie = br.readLine()) != null) 
+            {
+                rezultat+=linie;
             }
-            br.close();
-
+			
+			//e exact la fel la CSV dar in loc de apel functie fac direct parsarea
             parsareJSON(rezultat.toString());
+        
+            return rezultat;
+            
         } catch (IOException e) {
-            e.printStackTrace();
-        } finally {
-            if (connection != null) connection.disconnect();
-        }
-        return rezultat.toString();
+            throw new RuntimeException(e);
+        } 
     }
 
-    public void parsareJSON(String jsonStr) {
+    public void parsareJSON(String jsonStr) 
+    {
         try {
             // CAZ 1: JSON-ul începe cu acoladă { "studenti": [ ... ] }
             JSONObject jsonObject = new JSONObject(jsonStr);
             JSONArray array = jsonObject.getJSONArray("studenti");
-
-            // NOTĂ: Dacă JSON-ul de la test începe DIRECT cu paranteză pătrată [ { ... } ],
-            // ștergi cele 2 linii de mai sus și scrii doar:
-            // JSONArray array = new JSONArray(jsonStr);
-
-            SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
-
+            
             for (int i = 0; i < array.length(); i++) {
                 JSONObject obj = array.getJSONObject(i);
 
                 String nume = obj.getString("Nume");
-                Date dataNasterii = sdf.parse(obj.getString("DataNasterii"));
+                int varsta = Integer.parseInt(obj.getString("Varsta"));
                 float medie = Float.parseFloat(obj.getString("Medie"));
                 String facultate = obj.getString("Facultate");
                 boolean areBursa = Boolean.parseBoolean(obj.getString("AreBursa"));
 
-                Student student = new Student(nume, dataNasterii, medie, facultate, areBursa);
-                listaExtrasa.add(student);
+                Student student = new Student(nume, varsta, medie, facultate, areBursa);
+                listaObiecte.add(student);
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -733,6 +829,15 @@ public class ExtractJSON extends AsyncTask<URL, Void, String> {
 }
 ```
 
+*NOTĂ: Dacă JSON-ul de la test începe DIRECT cu paranteză pătrată `[ { ... } ]`, ștergi 
+```Java
+JSONObject jsonObject = new JSONObject(jsonStr);
+JSONArray array = jsonObject.getJSONArray("studenti");            
+```
+și scrii doar: 
+```Java
+JSONArray array = new JSONArray(jsonStr);           
+```
 #### 2. Varianta CSV / TXT (`ExtractCSV.java`)
 *(Exact pentru linkuri de tip `customers.txt`, `students.txt`, `data.csv`)*
 
@@ -747,73 +852,59 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 public class ExtractCSV extends AsyncTask<URL, Void, String> {
 
-    public List<Student> listaExtrasa = new ArrayList<>();
-
+	//partea asta pana la while e exact la fel ca la JSON
+    public List<Student> listaObiecte = new ArrayList<>();
+  
     @Override
     protected String doInBackground(URL... urls) {
         HttpURLConnection connection = null;
-        StringBuilder rezultat = new StringBuilder();
+        
         try {
             connection = (HttpURLConnection) urls[0].openConnection();
             connection.setRequestMethod("GET");
             InputStream ist = connection.getInputStream();
 
-            BufferedReader br = new BufferedReader(new InputStreamReader(ist));
-            SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
-
-            String linie;
-            boolean estePrimaLinie = true; // Folositor dacă fișierul are header pe linia 1
-
-            while ((linie = br.readLine()) != null) {
+            InputStreamReader isr = new InputStreamReader(ist);  
+			BufferedReader br = new BufferedReader(isr); ;
+            
+            String linie = null;
+            String rezultat = "";
+    //pana aici e la fel-----------------------
+            while ((linie = br.readLine()) != null) 
+            {
                 if (linie.trim().isEmpty()) continue; // Sărim peste linii goale
-
-                // DACĂ fișierul are header pe prima linie (ex: "Nume,Data,Medie,..."),
-                // lăsăm acest if. Dacă NU are header, ștergem aceste 4 linii!
-                if (estePrimaLinie) {
-                    estePrimaLinie = false;
-                    // Truc: sărim peste prima linie doar dacă pare text de header, sau mereu dacă știm sigur că are header:
-                    if (linie.toLowerCase().contains("nume")) continue;
-                }
-
-                // Spargem linia după separator: "," sau ";" (verifică în browser cum arată fișierul!)
+                // Spargem linia după separator: "," sau ";"
                 String[] valori = linie.split(",");
 
                 // Extragem câmpurile după poziția coloanei: 0, 1, 2, 3, 4
                 String nume = valori[0].trim();
-                Date dataNasterii = sdf.parse(valori[1].trim());
+                int varsta = Integer.parseInt(valori[1].trim());
                 float medie = Float.parseFloat(valori[2].trim());
                 String facultate = valori[3].trim();
                 boolean areBursa = Boolean.parseBoolean(valori[4].trim());
+				
+				//creez obiect nou student cu datele extrase
+                Student student = new Student(nume, varsta, medie, facultate, areBursa);
+                listaObiecte.add(student);
 
-                Student student = new Student(nume, dataNasterii, medie, facultate, areBursa);
-                listaExtrasa.add(student);
-
-                rezultat.append(linie).append("\n");
+                rezultat += linie + "\n";
             }
-            br.close();
+            
+             return rezultat; 
         } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            if (connection != null) connection.disconnect();
+            throw new RuntimeException(e);
         }
-        return rezultat.toString();
+        
+       
     }
 }
 ```
 
-> [!WARNING]
-> **3 lucruri de verificat OBLIGATORIU când deschizi linkul din subiect în browser:**
-> 1. **Separatorul CSV:** Este virgulă `,` sau punct și virgulă `;`? Schimbi `linie.split(",")` în `linie.split(";")` dacă e `;`.
-> 2. **Formatul datei (dacă există dată):** Dacă în fișier e `2002-05-12`, pui `"yyyy-MM-dd"`. Dacă e `12.05.2002`, pui `"dd.MM.yyyy"`. Dacă e `05/12/2002`, pui `"MM/dd/yyyy"`.
-> 3. **Valoarea booleană (dacă există):** Dacă în fișier scrie `"DA"`/`"NU"` în loc de `true`/`false`, scrii: `boolean areBursa = valori[4].trim().equalsIgnoreCase("DA");`.
 
 > [!NOTE]
 > **Dacă Android Studio îți subliniază `AsyncTask` cu o linie (deprecated):**
@@ -822,137 +913,71 @@ public class ExtractCSV extends AsyncTask<URL, Void, String> {
 
 ---
 
-## FAZA 4: Legarea totului în `MainActivity.java` și `DespreActivity.java`
+## FAZA 4: Umplerea celor 4 acțiuni pas cu pas (`MainActivity.java` și `DespreActivity.java`)
 
-### Pasul 4.1 — Logica comună pentru cele 4 acțiuni
-Indiferent dacă folosești **Meniu (Varianta A)** sau **4 Butoane (Varianta B)**, cele 4 metode/acțiuni fac exact același lucru:
+La **Pasul 2.3** am lăsat **4 locuri goale (`// TODO Faza 4`)** în `MainActivity.java` (fie în cele 4 `if`-uri din `onOptionsItemSelected`, fie în cele 4 `setOnClickListener`-uri de la butoane). Acum le completăm **pe rând**, câte una!
 
-1. **Încarcă fișier** (`actionIncarcaFisier()`):
-   - Pornește `ExtractJSON` sau `ExtractCSV` cu URL-ul din subiect.
-   - În `onPostExecute`: golește lista veche (`listaElemente.clear()`), adaugă elementele extrase (`listaElemente.addAll(listaExtrasa)`) și afișează `Toast` cu `listaElemente.size()`.
-2. **Salvează date** (`actionSalveazaDate()`):
-   - Verifică dacă lista nu e goală.
-   - Ia instanța BD: `StudentiDB db = StudentiDB.getInstanta(getApplicationContext());`.
-   - Inserează lista: `db.getStudentDao().insert(listaElemente);`.
-   - Afișează `Toast` cu numărul de elemente salvate (`listaElemente.size()`).
-3. **Încarcă date** (`actionIncarcaDate()`):
-   - Ia instanța BD: `StudentiDB db = StudentiDB.getInstanta(getApplicationContext());`.
-   - **Alegi interogarea din DAO în funcție de subiect:**
-     - **Model 1 (Sortare):** `List<Student> rezultate = db.getStudentDao().getAllSortedByMedieDesc();`
-     - **Model 2 (Filtrare):** `List<Student> rezultate = db.getStudentDao().getByMedieMinima(5.0f);`
-   - Construiești un `StringBuilder` cu `.toString()` și îl pui în `tvRezultate.setText(sb.toString());`.
-4. **Despre / Statistică** (`actionDespre()`):
-   - Deschide `DespreActivity` cu `Intent`:
-     `startActivity(new Intent(MainActivity.this, DespreActivity.class));`
+### Pasul 4.1 — Pregătești sus în `MainActivity` lista și URL-ul
+Deschide **`MainActivity.java`** și, chiar la începutul clasei (lângă `TextView tvRezultate;`, **deasupra** lui `onCreate()`), adaugă aceste două linii:
 
----
-
-### Pasul 4.2 — Codul complet `MainActivity.java` (Varianta A vs. Varianta B)
-
-Mai jos ai **codul complet pentru `MainActivity.java`**. Folosește bucata de **Meniu** dacă ai Varianta A, sau bucata de **Butoane** dacă ai Varianta B (am pus comentarii clare acolo unde diferă!).
 
 ```java
-package ro.ase.semdam_1085; // <-- Pachetul tău
+ List<Student> listaStudenti = new ArrayList<>();
+ 
+ private static final String URL_FISIER = "https://cristianciurea.ase.ro/upload/students.txt";
+```
 
-import android.app.ProgressDialog;
-import android.content.Intent;
-import android.os.Bundle;
-import android.view.Menu;
-import android.view.MenuItem;
-import android.view.View;
-import android.widget.Button;
-import android.widget.TextView;
-import android.widget.Toast;
-
-import androidx.activity.EdgeToEdge;
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
-
-import java.net.MalformedURLException;
-import java.net.URL;
-import java.util.ArrayList;
-import java.util.List;
-
+```java
 public class MainActivity extends AppCompatActivity {
 
-    // Lista în memorie (în care încărcăm din JSON/CSV înainte de salvare în Room)
+    TextView tvRezultate; // (deja pus la Pasul 2.3)
+
+    // === ADAUGĂ AICI (deasupra lui onCreate) ===
+    // Lista în memorie (aici punem obiectele citite din JSON/CSV înainte de salvare în Room)
     List<Student> listaStudenti = new ArrayList<>();
-    TextView tvRezultate;
 
     // Pune aici URL-ul EXACT din subiectul tău!
     private static final String URL_FISIER = "https://cristianciurea.ase.ro/upload/students.txt";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_main);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
-
-        // Cerința 2: Titlul activității principale
-        setTitle("Proba practică II (Popescu Ion)");
-
-        tvRezultate = findViewById(R.id.tvRezultate);
-
-        // =========================================================================
-        // DOAR PENTRU VARIANTA B (4 BUTOANE) - Șterge acest bloc dacă ai MENIU!
-        // =========================================================================
-        /*
-        Button btnIncarcaFisier = findViewById(R.id.btnIncarcaFisier);
-        Button btnSalveazaDate = findViewById(R.id.btnSalveazaDate);
-        Button btnIncarcaDate = findViewById(R.id.btnIncarcaDate);
-        Button btnDespre = findViewById(R.id.btnDespre);
-
-        btnIncarcaFisier.setOnClickListener(v -> actiuneIncarcaFisier());
-        btnSalveazaDate.setOnClickListener(v -> actiuneSalveazaDate());
-        btnIncarcaDate.setOnClickListener(v -> actiuneIncarcaDate());
-        btnDespre.setOnClickListener(v -> actiuneDespre());
-        */
+        // ... codul existent din onCreate ...
     }
+```
 
-    // =========================================================================
-    // DOAR PENTRU VARIANTA A (MENIU PRINCIPAL) - Șterge dacă ai 4 BUTOANE!
-    // =========================================================================
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.meniu_principal, menu);
-        return true;
-    }
+---
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        int id = item.getItemId();
+### Pasul 4.2 — Cerința 4: „Încarcă fișier” (înlocuiești primul `// TODO`)
+1. **În primul `if` (Varianta A - Meniu) SAU primul `setOnClickListener` (Varianta B - Butoane)**, ștergi `Toast`-ul provizoriu și scrii: **`actiuneIncarcaFisier();`**.
+```java
+//-------------VARIANTA A---------------------
 
-        if (id == R.id.opt_incarca_fisier) {
-            actiuneIncarcaFisier();
-            return true;
-        } else if (id == R.id.opt_salveaza_date) {
-            actiuneSalveazaDate();
-            return true;
-        } else if (id == R.id.opt_incarca_date) {
-            actiuneIncarcaDate();
-            return true;
-        } else if (id == R.id.opt_despre) {
-            actiuneDespre();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
+if (id == R.id.opt_incarca_fisier) 
+{
+    Toast.makeText(this,"Click Încarcă fișier",Toast.LENGTH_SHORT).show();        
+	actiuneIncarcaFisier();
+			
+    return true;
+}
 
-    // =========================================================================
-    // CELE 4 ACȚIUNI PRINCIPALE (identice pentru ambele variante!)
-    // =========================================================================
+//-------------VARIANTA B---------------------
 
-    // CERINȚA 4: Încărcare fișier de pe internet -> List<> + Toast
+//declar functii poentru butoane
+btnIncarcaFisier.setOnClickListener(v -> { 
+
+	Toast.makeText(this, "Click Încarcă fișier", Toast.LENGTH_SHORT).show();
+    actiuneIncarcaFisier();
+    
+    });  
+```
+1. **Jos în `MainActivity.java`**, sub `onCreate` / `onOptionsItemSelected` (dar **înainte** de ultima acoladă `}` a clasei), adaugi metoda `actiuneIncarcaFisier()` *(dacă la test ai **JSON**, folosești `ExtractJSON` în loc de `ExtractCSV`!)*:
+
+```java
+    // ... metodele existente (onCreate / onOptionsItemSelected) ...
+
+    // === ADAUGĂ AICI (în clasă, înainte de ultima acoladă }) ===
     private void actiuneIncarcaFisier() {
-        // Dacă ai JSON, folosești ExtractJSON; dacă ai CSV/TXT, folosești ExtractCSV!
+        // Pentru JSON schimbi ExtractCSV cu ExtractJSON!
         ExtractCSV task = new ExtractCSV() {
             ProgressDialog progressDialog;
 
@@ -970,7 +995,7 @@ public class MainActivity extends AppCompatActivity {
                 }
 
                 listaStudenti.clear();
-                listaStudenti.addAll(this.listaExtrasa);
+                listaStudenti.addAll(this.listaObiecte);
 
                 Toast.makeText(getApplicationContext(),
                         "Au fost încărcate " + listaStudenti.size() + " elemente!",
@@ -985,7 +1010,38 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // CERINȚA 5: Salvare în baza de date Room + Toast
+} // <-- Ultima acoladă a clasei MainActivity
+```
+
+---
+
+### Pasul 4.3 — Cerința 5: „Salvează date” (înlocuiești al doilea `// TODO`)
+1. **În al doilea `if` / al doilea `setOnClickListener`**, ștergi `Toast`-ul provizoriu și scrii: **`actiuneSalveazaDate();`**. ASEMANATOR CU:
+
+```java
+//-------------VARIANTA A---------------------
+
+if (id == R.id.opt_incarca_fisier) 
+{
+    Toast.makeText(this,"Click Încarcă fișier",Toast.LENGTH_SHORT).show();        
+	actiuneIncarcaFisier();
+			
+    return true;
+}
+
+//-------------VARIANTA B---------------------
+
+//declar functii poentru butoane
+btnIncarcaFisier.setOnClickListener(v -> { 
+
+	Toast.makeText(this, "Click Încarcă fișier", Toast.LENGTH_SHORT).show();
+    actiuneIncarcaFisier();
+    
+    });  
+```
+1. **Sub `actiuneIncarcaFisier()`** (tot înainte de ultima acoladă `}` a clasei `MainActivity`), adaugi:
+
+```java
     private void actiuneSalveazaDate() {
         if (listaStudenti.isEmpty()) {
             Toast.makeText(getApplicationContext(),
@@ -1001,54 +1057,61 @@ public class MainActivity extends AppCompatActivity {
                 "Au fost salvate " + listaStudenti.size() + " elemente în baza de date!",
                 Toast.LENGTH_LONG).show();
     }
+```
 
-    // CERINȚA 6: Preluare din Room (Sortare SAU Filtrare) + Afișare în TextView (SAU ListView)
+---
+
+### Pasul 4.4 — Cerința 6: „Încarcă date” (înlocuiești al treilea `// TODO`)
+1. **În al treilea `if` / al treilea `setOnClickListener`**, ștergi `Toast`-ul provizoriu și scrii: **`actiuneIncarcaDate();`**. ANALOG 
+2. **Sub `actiuneSalveazaDate()`** (tot înainte de ultima acoladă `}` a clasei `MainActivity`), adaugi:
+
+```java
     private void actiuneIncarcaDate() {
         StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
 
         // --> Alege interogarea potrivită cerinței de la test:
-        // VARIANTA 1 (Sortare - Model 1):
-        // List<Student> listaDinDB = database.getStudentDao().getAllSortedByMedieDesc();
+// VARIANTA 1 (Sortare):
+List<Student> listaDinDB = database.getStudentDao().getAllSortedByMedieDesc();
 
-        // VARIANTA 2 (Filtrare după criteriu - Model 2 / InfoTest2: ex. studenții de la CSIE):
-        List<Student> listaDinDB = database.getStudentDao().getByFacultate("CSIE");
+// VARIANTA 2 (Filtrare după criteriu):
+List<Student> listaDinDB = database.getStudentDao().getByFacultate("CSIE");
 
+// CAZ A: Dacă ai TextView în layout:----------------------
         if (listaDinDB.isEmpty()) {
             tvRezultate.setText("Nu există înregistrări care să corespundă criteriului.");
             return;
         }
-
-        // CAZ A: Dacă ai TextView în layout:
-        StringBuilder sb = new StringBuilder();
-        for (Student st : listaDinDB) {
-            sb.append(st.toString()).append("\n\n");
+        StringBuilder stringBuilder = new StringBuilder();
+        for (Student student : listaDinDB) {
+            stringBuilder.append(student.toString()).append("\n\n");
         }
-        tvRezultate.setText(sb.toString());
-
-        // CAZ B: Dacă subiectul cere ListView în loc de TextView (ca în InfoTest2.txt):
-        // 1. Sus în clasă declari: ListView listView; și în onCreate: listView = findViewById(R.id.listView);
-        // 2. Înlocuiești blocul StringBuilder de mai sus cu aceste 3 linii (folosește automat metoda toString()!):
-        /*
+        tvRezultate.setText(stringBuilder.toString());
+        
+// CAZ B: Dacă subiectul cere ListView în loc de TextView:
         ArrayAdapter<Student> adapter = new ArrayAdapter<>(
                 getApplicationContext(),
                 android.R.layout.simple_list_item_1,
                 listaDinDB
         );
+        
         listView.setAdapter(adapter);
-        */
+        
     }
-
-    // CERINȚA 7: Deschidere activitate Despre / Statistică
-    private void actiuneDespre() {
-        Intent intent = new Intent(MainActivity.this, DespreActivity.class);
-        startActivity(intent);
-    }
-}
 ```
 
 ---
 
-### Pasul 4.3 — Codul complet `DespreActivity.java` (Statistică din DB / Despre)
+### Pasul 4.5 — Cerința 7: „Despre / Statistică” (înlocuiești al patrulea `// TODO`)
+1. **În al patrulea `if` / al patrulea `setOnClickListener`**, ștergi `Toast`-ul provizoriu și scrii: **`actiuneDespre();`**. ANALOG 
+2. **Sub `actiuneIncarcaDate()`** (tot înainte de ultima acoladă `}` a clasei `MainActivity`), adaugi:
+
+```java
+    private void actiuneDespre() {
+        Intent intent = new Intent(MainActivity.this, DespreActivity.class);
+        startActivity(intent);
+    }
+```
+### Pasul 4.6 — Codul complet `DespreActivity.java` (Statistică din DB / Despre)
 Pentru cerința 7 din Modelul 1: *„Se va deschide activitatea dedicată în care se afișează într-un control `TextView` numărul de clienți/studenți din baza de date care îndeplinesc o condiție la alegere.”*
 
 ```java
@@ -1096,6 +1159,151 @@ public class DespreActivity extends AppCompatActivity {
     }
 }
 ```
+### Codul Complet Main
+
+```java
+package ro.ase.semdam_1085; // <-- Pachetul tău
+
+import android.app.ProgressDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends AppCompatActivity {
+
+    List<Student> listaStudenti = new ArrayList<>();
+    TextView tvRezultate;
+    private static final String URL_FISIER = "https://cristianciurea.ase.ro/upload/students.txt";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        setContentView(R.layout.activity_main);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
+
+        setTitle("Proba practică II (Popescu Ion)");
+        tvRezultate = findViewById(R.id.tvRezultate);
+
+// DOAR PENTRU VARIANTA B (4 BUTOANE) - decomentează dacă ai butoane
+        Button btnIncarcaFisier = findViewById(R.id.btnIncarcaFisier);
+        Button btnSalveazaDate = findViewById(R.id.btnSalveazaDate);
+        Button btnIncarcaDate = findViewById(R.id.btnIncarcaDate);
+        Button btnDespre = findViewById(R.id.btnDespre);
+
+        btnIncarcaFisier.setOnClickListener(v -> actiuneIncarcaFisier());
+        btnSalveazaDate.setOnClickListener(v -> actiuneSalveazaDate());
+        btnIncarcaDate.setOnClickListener(v -> actiuneIncarcaDate());
+        btnDespre.setOnClickListener(v -> actiuneDespre());
+
+    }
+
+    // DOAR PENTRU VARIANTA A (MENIU) - șterge dacă ai 4 Butoane:
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.meniu_principal, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.opt_incarca_fisier) {
+            actiuneIncarcaFisier();
+            return true;
+        } else if (id == R.id.opt_salveaza_date) {
+            actiuneSalveazaDate();
+            return true;
+        } else if (id == R.id.opt_incarca_date) {
+            actiuneIncarcaDate();
+            return true;
+        } else if (id == R.id.opt_despre) {
+            actiuneDespre();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void actiuneIncarcaFisier() {
+        ExtractCSV task = new ExtractCSV() {
+            ProgressDialog progressDialog;
+            @Override
+            protected void onPreExecute() {
+                progressDialog = new ProgressDialog(MainActivity.this);
+                progressDialog.setMessage("Se încarcă datele...");
+                progressDialog.show();
+            }
+            @Override
+            protected void onPostExecute(String s) {
+                if (progressDialog != null && progressDialog.isShowing()) progressDialog.dismiss();
+                listaStudenti.clear();
+                listaStudenti.addAll(this.listaExtrasa);
+                Toast.makeText(getApplicationContext(),
+                        "Au fost încărcate " + listaStudenti.size() + " elemente!",
+                        Toast.LENGTH_LONG).show();
+            }
+        };
+        try {
+            task.execute(new URL(URL_FISIER));
+        } catch (MalformedURLException e) {
+            Toast.makeText(this, "URL invalid!", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void actiuneSalveazaDate() {
+        if (listaStudenti.isEmpty()) {
+            Toast.makeText(getApplicationContext(),
+                    "Lista este goală! Încărcați mai întâi fișierul.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
+        database.getStudentDao().insert(listaStudenti);
+        Toast.makeText(getApplicationContext(),
+                "Au fost salvate " + listaStudenti.size() + " elemente în baza de date!",
+                Toast.LENGTH_LONG).show();
+    }
+
+    private void actiuneIncarcaDate() {
+        StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
+        List<Student> listaDinDB = database.getStudentDao().getByFacultate("CSIE");
+        if (listaDinDB.isEmpty()) {
+            tvRezultate.setText("Nu există înregistrări care să corespundă criteriului.");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Student st : listaDinDB) {
+            sb.append(st.toString()).append("\n\n");
+        }
+        tvRezultate.setText(sb.toString());
+    }
+
+    private void actiuneDespre() {
+        startActivity(new Intent(MainActivity.this, DespreActivity.class));
+    }
+}
+```
+
+
 
 ### Bonus din notițele tale (`AlertDialog` la click pe o opțiune din meniu)
 Dacă la test (sau în exercițiul de casă din notițe) cere să afișezi numărul de înregistrări dintr-o tabelă într-un **`AlertDialog`**:
@@ -1133,7 +1341,32 @@ new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
    - Navighează la: `data` -> `data` -> `<numele_pachetului_tău>` -> `databases` -> acolo sunt fișierele `studenti.db`.
 
 ---
+## FAZA 6: Scurtături (Shortcuts) & Tips & Tricks pentru Test în Android Studio
+### 1. Cele mai utile scurtături de tastatură (Windows)
 
+| Scurtătură | Ce face | Când o folosești la test |
+| --- | --- | --- |
+| `Ctrl + O` | Override Methods | Generezi instant `onCreateOptionsMenu`, `onOptionsItemSelected`, `doInBackground`, `onPreExecute`, `onPostExecute`. |
+| `Alt + Insert` | Generate... | Generezi în 3 secunde `Constructor`, `Getter and Setter` și `toString()` în clasa Model (`Student`/`Client`). |
+| `Alt + Enter` | Quick Fix / Import | Când ceva e roșu (`Menu`, `URL`, `JSONObject`) face `import` automat; când cere excepție îți pune automat `try / catch`. |
+| `Ctrl + Alt + L` | Reformat Code | Îți aliniază frumos toate acoladele și indentarea (merge atât în `.java`, cât și în `.xml`). |
+| `Ctrl + D` | Duplicate Line | Duplică linia curentă (super rapid când scrii cele 4 butoane, cele 4 `<item>` din meniu sau câmpurile JSON). |
+| `Ctrl + /` | Comment / Uncomment | Comentează sau decomentează rapid o linie sau un bloc selectat. |
+| `Ctrl + Click` | Go to Declaration | Dai click cu `Ctrl` pe `R.id.tvRezultate` sau `R.layout.activity_main` și te duce direct în XML. |
+| `Shift + Shift` | Search Everywhere | Găsești instant orice fișier (`themes.xml`, `AndroidManifest.xml`) fără să îl cauți prin foldere. |
+| `Shift + F10` | Run App | Pornește aplicația pe emulator. |
+### 2. Scurtături de tip „Live Templates” (scrii cuvântul + `Tab` sau `Enter`)
+- **`fori` + `Tab`** -> generează `for (int i = 0; i < ; i++)` (ideal pentru `JSONArray`).
+- **`iter` + `Tab`** -> generează `for (Student st : lista)` (ideal pentru afișarea în `TextView`).
+- **`Toast` + `Enter`** -> îți scrie scheletul pentru `Toast.makeText(this, "", Toast.LENGTH_SHORT).show();`.
+- **`psf` + `Tab`** -> `public static final` (pentru constante gen `URL_FISIER`).
+### 3. Tips & Tricks de supraviețuire la test
+
+1. **Primul lucru la test: deschide URL-ul în browser.** Vezi imediat dacă e JSON sau CSV, ce nume au cheile/coloanele, dacă prima linie din CSV e header și dacă separatorul e `,` sau `;`.
+2. **Dacă crapă aplicația, nu ghici — uită-te în Logcat:** Jos în stânga -> **Logcat** -> caută textul roșu (`FATAL EXCEPTION` / `Caused by:`). Primul link albastru din eroare îți arată **exact fișierul și linia** unde a crăpat.
+3. **Atenție la `.show()` și `.execute()`:** Două greșeli clasice când te grăbești — scrii `Toast.makeText(...)` fără **`.show()`** la final, sau creezi `ExtractCSV task = ...` fără **`task.execute(...)`**.
+4. **Resetare rapidă a bazei de date în timpul testării:** Dacă apeși de mai multe ori pe *Salvează date* și vrei o BD curată de la zero, dai **Uninstall** aplicației de pe emulator (click lung pe iconița aplicației -> *App info* -> *Uninstall*) și apoi **Run** din nou.
+5. **Nu închide emulatorul între rulări:** Lasă emulatorul pornit și apasă doar `Shift + F10` (sau butonul *Apply Changes / Rerun*) — economisești foarte mult timp.
 ## Checklist rapid de erori frecvente (dacă nu merge ceva la test!)
 
 | Simptom | Cauza probabilă | Rezolvare rapidă |
@@ -1142,5 +1375,4 @@ new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
 | **Aplicația crapă la „Încarcă fișier”** | Lipsește permisiunea de Internet | Adaugă `<uses-permission android:name="android.permission.INTERNET" />` în `AndroidManifest.xml`. |
 | **Aplicația se încarcă cu `0` elemente din CSV** | Separator greșit (`,` vs `;`) sau prima linie e header | Deschide linkul în browser și verifică separatorul și dacă prima linie are nume de coloane. |
 | **Eroare la compilare în Room (`cannot find getter/constructor`)** | Ai 2 constructori fără `@Ignore` sau lipsește un getter/setter | Pune `@Ignore` pe constructorul gol și generează getteri/setteri pentru **toate** câmpurile (inclusiv `id`). |
-| **Room: `Cannot figure out how to save this field` (pentru `Date`)** | Lipsește `@TypeConverters` | Creează `DateConverter.java` și pune `@TypeConverters({DateConverter.class})` pe clasa `RoomDatabase`. |
 | **Aplicația crapă imediat la pornire (`NullPointerException` pe `findViewById(R.id.main)`)** | Layout-ul rădăcină nu are `android:id="@+id/main"` | Adaugă `android:id="@+id/main"` pe tag-ul principal din `activity_main.xml` și `activity_despre.xml`. |
