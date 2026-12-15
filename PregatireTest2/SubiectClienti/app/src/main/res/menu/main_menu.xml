@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/opt_incarca"
+        android:title="Incarca Datele" />
+    <item
+        android:id="@+id/opt_save"
+        android:title="Salveaza BD" />
+    <item
+        android:id="@+id/opt_sort"
+        android:title="Sorteaza" />
+    <item
+        android:id="@+id/opt_despre"
+        android:title="Despre" />
+</menu>

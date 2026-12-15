@@ -244,14 +244,15 @@ public interface StudentDAO {
     @Query("SELECT * FROM studenti WHERE medie >= :prag")
     List<Student> getByMedieMinima(float prag);
 
-    // ATENȚIE la majuscule/minuscule în SQLite! LOWER(...) evită problema "csie" vs "CSIE"
-    @Query("SELECT * FROM studenti WHERE LOWER(facultate) = LOWER(:fac)")
+    //zic eu ce facultate
+    @Query("SELECT * FROM studenti WHERE facultate = :fac")
     List<Student> getByFacultate(String fac);
-
-    @Query("SELECT * FROM studenti WHERE LOWER(facultate) = 'csie'")
+    
+	//CSIE obligatoriu
+    @Query("SELECT * FROM studenti WHERE facultate = 'csie'")
     List<Student> getStudentiCSIE();
 
-    @Query("SELECT * FROM studenti WHERE areBursa = 1")
+    @Query("SELECT * FROM studenti WHERE areBursa = 'DA'")
     List<Student> getBursieri();
 
     // 4. NUMĂRARE ÎN SQL (OBLIGATORIU cu COUNT(*), NU cu .size() pe listă!)
@@ -297,11 +298,12 @@ public abstract class StudentiDB extends RoomDatabase {
     public static final String DB_NAME = "studenti.db";
     private static StudentiDB instanta;
 
-    public static StudentiDB getInstanta(Context context) {
+    public static StudentiDB getInstanta(Context context) 
+    {
         if (instanta == null) {
             instanta = Room.databaseBuilder(context, StudentiDB.class, DB_NAME)
-                    .allowMainThreadQueries()           // Ne lasă să rulăm interogările fără thread separat
-                    .fallbackToDestructiveMigration()   // Recreează DB dacă schimbăm versiunea
+                    .allowMainThreadQueries()       
+                    .fallbackToDestructiveMigration()
                     .build();
         }
         return instanta;
@@ -422,6 +424,17 @@ public class MainActivity extends AppCompatActivity {
 > **Verificare rapidă:** Dacă apeși acum **Run ▶**, trebuie să vezi sus în dreapta iconița de meniu (`⋮`) cu cele 4 opțiuni! (Dacă nu apare, verifică Pasul 0.4 să nu ai `NoActionBar` în `themes.xml`.)
 
 ##### !DACA NU APARE @Override singur apas ctrl+o si caut functia pe acolo!
+In Design ca sa ocupe tot spatiul liber, merg la Declared Attributes si selectez width=match_parent si 
+
+```xml
+android:layout_weight="1"
+```
+
+Iar apoi merg in Codul designului si inlocuiesc constraintLayout cu LinearLayout si adaug 
+
+```xml
+android:orientation="vertical"
+```
 
 ##### Pas A3 — Pui scheletul gol pentru apăsarea pe cele 4 opțiuni (`MainActivity.java`)
 Tot în `MainActivity.java`, chiar **sub** `onCreateOptionsMenu(...)` (înainte de ultima acoladă `}` a clasei), adaugă metoda `onOptionsItemSelected` cu cele 4 `if`-uri goale (le umplem pe rând la Faza 4!):
@@ -437,22 +450,21 @@ Tot în `MainActivity.java`, chiar **sub** `onCreateOptionsMenu(...)` (înainte 
     // === ADAUGĂ AICI (imediat sub onCreateOptionsMenu) ===
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        int id = item.getItemId();
 
-        if (id == R.id.opt_incarca_fisier) 
+        if (item.getItemId() == R.id.opt_incarca_fisier) 
         {
-            Toast.makeText(this, "Click Încarcă fișier", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Click Încarcă fișier",Toast.LENGTH_SHORT).show();
             // TODO Faza 4 (Pasul 4.2): aici apelăm citirea JSON / CSV
             return true;
-        } else if (id == R.id.opt_salveaza_date) {
+        } else if (item.getItemId() == R.id.opt_salveaza_date) {
             Toast.makeText(this, "Click Salvează date", Toast.LENGTH_SHORT).show();
             // TODO Faza 4 (Pasul 4.3): aici salvăm în Room
             return true;
-        } else if (id == R.id.opt_incarca_date) {
+        } else if (item.getItemId() == R.id.opt_incarca_date) {
             Toast.makeText(this, "Click Încarcă date", Toast.LENGTH_SHORT).show();
             // TODO Faza 4 (Pasul 4.4): aici citim din Room și afișăm
             return true;
-        } else if (id == R.id.opt_despre) {
+        } else if (item.getItemId() == R.id.opt_despre) {
             Toast.makeText(this, "Click Despre", Toast.LENGTH_SHORT).show();
             // TODO Faza 4 (Pasul 4.5): aici deschidem DespreActivity
             return true;
@@ -464,51 +476,8 @@ Tot în `MainActivity.java`, chiar **sub** `onCreateOptionsMenu(...)` (înainte 
 } // <-- Ultima acoladă a clasei MainActivity
 ```
 
-##### Pas A4 — Pui `TextView`-ul (sau `ListView`) pe tot ecranul în `activity_main.xml` și îl legi în `MainActivity.java`
-1. Deschide `app/res/layout/activity_main.xml`.
-2. **Dacă subiectul cere `TextView`:**
-   - **Cu Drag & Drop (tab Design):**
-     1. Șterge `TextView`-ul „Hello World” implicit.
-     2. Din **Palette -> Containers**, trage un **`ScrollView`** pe ecran (ca să poți da scroll dacă sunt multe rezultate!).
-     3. În **Attributes**, la `ScrollView`, apasă pe cele 4 `+` din **Constraint Widget** (Sus=0, Jos=0, Stânga=0, Dreapta=0) și setează `layout_width` = **`0dp`** și `layout_height` = **`0dp`** -> ocupă **100% din ecran**.
-     4. În **Component Tree**, sub `ScrollView` există un `LinearLayout`; trage în el un **`TextView`** (din **Palette -> Text**), setează-i `id` = **`tvRezultate`**, `layout_width` = `match_parent`, `layout_height` = `wrap_content`, `text` = `""` (gol).
-   - **Sau direct în tab-ul Code (`activity_main.xml`):**
+##### Pas A4 — Pui `TextView`-ul (sau `ListView`) pe tot ecranul cum zice mai sus
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    tools:context=".MainActivity">
-
-    <ScrollView
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_margin="8dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvRezultate"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text=""
-                android:textSize="16sp" />
-        </LinearLayout>
-    </ScrollView>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
-```
 
 3. **Acum îl legi în `MainActivity.java`** (vezi exact cele două locuri marcate mai jos):
 
@@ -521,9 +490,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
-        // ... codul existent pentru insets ...
         // === 2. ADAUGĂ AICI (în interiorul lui onCreate, sub setTitle) ===
         tvRezultate = findViewById(R.id.tvRezultate);
     }
@@ -977,38 +944,27 @@ btnIncarcaFisier.setOnClickListener(v -> {
 
     // === ADAUGĂ AICI (în clasă, înainte de ultima acoladă }) ===
     private void actiuneIncarcaFisier() {
-        // Pentru JSON schimbi ExtractCSV cu ExtractJSON!
-        ExtractCSV task = new ExtractCSV() {
-            ProgressDialog progressDialog;
+    ExtractCSV task = new ExtractCSV() {
+        @Override
+        protected void onPostExecute(String s) {
+        
+            listaStudenti.clear();
+            listaStudenti.addAll(this.listaObiecte);
 
-            @Override
-            protected void onPreExecute() {
-                progressDialog = new ProgressDialog(MainActivity.this);
-                progressDialog.setMessage("Se încarcă datele...");
-                progressDialog.show();
-            }
-
-            @Override
-            protected void onPostExecute(String s) {
-                if (progressDialog != null && progressDialog.isShowing()) {
-                    progressDialog.dismiss();
-                }
-
-                listaStudenti.clear();
-                listaStudenti.addAll(this.listaObiecte);
-
-                Toast.makeText(getApplicationContext(),
-                        "Au fost încărcate " + listaStudenti.size() + " elemente!",
-                        Toast.LENGTH_LONG).show();
-            }
-        };
-
-        try {
-            task.execute(new URL(URL_FISIER));
-        } catch (MalformedURLException e) {
-            Toast.makeText(this, "URL invalid!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(
+                    MainActivity.this,
+                    "Au fost încărcate " + listaStudenti.size() + " elemente!",
+                    Toast.LENGTH_LONG
+            ).show();
         }
+    };
+
+    try {
+        task.execute(new URL(URL_FISIER));
+    } catch (MalformedURLException e) {
+        Toast.makeText(this, "URL invalid!", Toast.LENGTH_SHORT).show();
     }
+}
 
 } // <-- Ultima acoladă a clasei MainActivity
 ```
@@ -1043,13 +999,7 @@ btnIncarcaFisier.setOnClickListener(v -> {
 
 ```java
     private void actiuneSalveazaDate() {
-        if (listaStudenti.isEmpty()) {
-            Toast.makeText(getApplicationContext(),
-                    "Lista este goală! Încărcați mai întâi fișierul.",
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-
+    
         StudentiDB database = StudentiDB.getInstanta(getApplicationContext());
         database.getStudentDao().insert(listaStudenti);
 
@@ -1076,18 +1026,15 @@ List<Student> listaDinDB = database.getStudentDao().getAllSortedByMedieDesc();
 // VARIANTA 2 (Filtrare după criteriu):
 List<Student> listaDinDB = database.getStudentDao().getByFacultate("CSIE");
 
-// CAZ A: Dacă ai TextView în layout:----------------------
-        if (listaDinDB.isEmpty()) {
-            tvRezultate.setText("Nu există înregistrări care să corespundă criteriului.");
-            return;
-        }
-        StringBuilder stringBuilder = new StringBuilder();
-        for (Student student : listaDinDB) {
-            stringBuilder.append(student.toString()).append("\n\n");
+// CAZ A: TextView:--------------------------------
+        String rezultat=""
+        for (int i=0;i< listaDinDB.size(); i++) 
+        {
+           rezultat=rezultat+student.toString()+"\n";
         }
         tvRezultate.setText(stringBuilder.toString());
         
-// CAZ B: Dacă subiectul cere ListView în loc de TextView:
+// CAZ B: ListView:---------------------------------
         ArrayAdapter<Student> adapter = new ArrayAdapter<>(
                 getApplicationContext(),
                 android.R.layout.simple_list_item_1,
